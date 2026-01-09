@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Algebra Explorer - Hard Mode</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;600&display=swap');
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(to bottom, #4338ca, #6366f1);
+            min-height: 100vh;
+            overflow-x: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .font-game {
+            font-family: 'Fredoka One', cursive;
+        }
+
+        /* Kotak misteri variabel x */
+        .mystery-box {
+            background: #f59e0b;
+            border: 4px solid #b45309;
+            box-shadow: 0 6px 0 #78350f;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 70px;
+            height: 70px;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 2.2rem;
+            margin: 0 5px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+
+        .equation-card {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .choice-btn {
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .choice-btn:hover {
+            transform: scale(1.05) rotate(2deg);
+        }
+
+        .confetti {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            animation: fall 3s linear forwards;
+            z-index: 100;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(360deg); }
+        }
+
+        /* Garis pembagi untuk pecahan/pembagian */
+        .div-line {
+            height: 4px;
+            background: #374151;
+            width: 100%;
+            margin: 4px 0;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body class="p-4">
+
+    <!-- Wadah Utama Game -->
+    <div id="game-container" class="max-w-4xl w-full equation-card overflow-hidden border-8 border-yellow-400 relative">
+        
+        <!-- Header HUD -->
+        <div class="bg-gradient-to-r from-indigo-700 to-blue-600 p-6 text-white flex justify-between items-center border-b-4 border-indigo-900">
+            <div>
+                <h1 class="text-3xl font-game tracking-wider">ALGEBRA EXPLORER <span class="text-yellow-400 text-sm block">ULTIMATE 25 MODE</span></h1>
+                <p id="level-display" class="text-indigo-200 font-bold uppercase tracking-widest text-xs">Loading challenge...</p>
+            </div>
+            <div class="text-right">
+                <div class="text-2xl font-game"><i class="fas fa-fire text-orange-400"></i> <span id="score">0</span></div>
+                <div id="round-counter" class="text-xs font-bold opacity-80">Problem: 1 / 25</div>
+            </div>
+        </div>
+
+        <!-- Area Bermain -->
+        <div class="p-6 md:p-10 text-center">
+            
+            <!-- Instruksi -->
+            <div class="mb-8">
+                <h2 id="instruction-text" class="text-xl font-bold text-gray-600">Solve the multi-step equation for <span class="text-indigo-600 font-game">x</span>!</h2>
+            </div>
+
+            <!-- Tampilan Persamaan (Dinamis) -->
+            <div id="equation-container" class="flex items-center justify-center flex-wrap gap-2 md:gap-4 mb-12 text-4xl md:text-5xl font-game text-gray-800">
+                <!-- Konten persamaan akan dimuat di sini oleh JavaScript -->
+            </div>
+
+            <!-- Area Pilihan Jawaban -->
+            <div class="bg-gray-50 p-6 rounded-3xl border-2 border-dashed border-gray-200">
+                <p class="text-gray-400 text-sm mb-4 font-bold uppercase">Choose the correct value:</p>
+                <div id="choices-container" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <!-- Tombol pilihan -->
+                </div>
+            </div>
+
+            <!-- Pesan Feedback -->
+            <div id="feedback-msg" class="hidden mt-6 p-4 rounded-2xl font-bold text-xl transition-all duration-300">
+                Excellent!
+            </div>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="bg-gray-100 p-4 flex justify-between items-center px-8 border-t border-gray-200">
+            <button onclick="resetGame()" class="text-gray-400 hover:text-indigo-600 transition-colors font-bold text-sm">
+                <i class="fas fa-sync-alt mr-2"></i>RESTART GAME
+            </button>
+            <div class="flex gap-2">
+                <span class="w-3 h-3 rounded-full bg-green-400"></span>
+                <span class="w-3 h-3 rounded-full bg-yellow-400"></span>
+                <span class="w-3 h-3 rounded-full bg-red-400"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Menang -->
+    <div id="win-modal" class="fixed inset-0 bg-indigo-950 bg-opacity-95 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-3xl p-10 max-w-sm w-full text-center shadow-2xl transform scale-105">
+            <div class="text-7xl mb-4">🏆</div>
+            <h2 class="text-3xl font-game text-indigo-700 mb-2">ULTIMATE MASTER!</h2>
+            <p class="text-gray-500 mb-6">You've conquered all 25 mystery equations!</p>
+            <div class="bg-yellow-50 p-6 rounded-2xl mb-8 border-2 border-yellow-100">
+                <p class="text-xs uppercase font-bold text-yellow-600 tracking-widest mb-1">Total Points</p>
+                <p id="final-score" class="text-5xl font-game text-yellow-500">0</p>
+            </div>
+            <button onclick="location.reload()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-game py-4 rounded-2xl shadow-lg transition-all active:scale-95">
+                NEW GAME
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const equationContainer = document.getElementById('equation-container');
+        const choicesContainer = document.getElementById('choices-container');
+        const scoreEl = document.getElementById('score');
+        const feedbackEl = document.getElementById('feedback-msg');
+        const levelDisplay = document.getElementById('level-display');
+        const roundCounter = document.getElementById('round-counter');
+        const winModal = document.getElementById('win-modal');
+        const finalScoreEl = document.getElementById('final-score');
+
+        let score = 0;
+        let currentRound = 1;
+        const maxRounds = 25; // Diperbarui menjadi 25 soal
+        let correctAnswer = 0;
+
+        function initLevel() {
+            equationContainer.innerHTML = '';
+            choicesContainer.innerHTML = '';
+            feedbackEl.classList.add('hidden');
+            roundCounter.innerText = `Problem: ${currentRound} / ${maxRounds}`;
+
+            if (currentRound <= 8) {
+                // Tahap 1: Persamaan Dua Langkah (Penjumlahan)
+                levelDisplay.innerText = "Phase 1: Two-Step Addition";
+                const a = Math.floor(Math.random() * 4) + 2; 
+                correctAnswer = Math.floor(Math.random() * 8) + 1; 
+                const b = Math.floor(Math.random() * 15) + 1;
+                const c = (a * correctAnswer) + b;
+                renderTwoStep(a, '+', b, c);
+            } else if (currentRound <= 16) {
+                // Tahap 2: Logika Pembagian Aljabar
+                levelDisplay.innerText = "Phase 2: Division Logic";
+                const a = [2, 3, 4, 5, 10][Math.floor(Math.random() * 5)];
+                correctAnswer = a * (Math.floor(Math.random() * 10) + 1);
+                const result = correctAnswer / a;
+                renderDivision(a, result);
+            } else if (currentRound <= 22) {
+                // Tahap 3: Persamaan Dua Langkah (Pengurangan)
+                levelDisplay.innerText = "Phase 3: Two-Step Subtraction";
+                const a = Math.floor(Math.random() * 5) + 2;
+                correctAnswer = Math.floor(Math.random() * 10) + 3;
+                const b = Math.floor(Math.random() * 10) + 2;
+                const c = (a * correctAnswer) - b;
+                renderTwoStep(a, '-', b, c);
+            } else {
+                // Tahap Akhir: Boss Level (Campuran Menengah)
+                levelDisplay.innerText = "Final Phase: Master Challenge";
+                const isMult = Math.random() > 0.5;
+                if (isMult) {
+                    const a = Math.floor(Math.random() * 8) + 3;
+                    correctAnswer = Math.floor(Math.random() * 12) + 2;
+                    const b = Math.floor(Math.random() * 20) + 5;
+                    const op = Math.random() > 0.5 ? '+' : '-';
+                    const c = op === '+' ? (a * correctAnswer) + b : (a * correctAnswer) - b;
+                    renderTwoStep(a, op, b, c);
+                } else {
+                    const a = [6, 7, 8, 9, 12][Math.floor(Math.random() * 5)];
+                    correctAnswer = a * (Math.floor(Math.random() * 10) + 2);
+                    renderDivision(a, correctAnswer / a);
+                }
+            }
+
+            generateChoices();
+        }
+
+        // Render ax + b = c
+        function renderTwoStep(a, op, b, c) {
+            equationContainer.innerHTML = `
+                <div class="flex items-center">
+                    <span class="text-indigo-600">${a}</span>
+                    <div class="mystery-box">x</div>
+                </div>
+                <div class="mx-2">${op}</div>
+                <div class="text-blue-500">${b}</div>
+                <div class="mx-2">=</div>
+                <div class="text-green-500">${c}</div>
+            `;
+        }
+
+        // Render x / a = b
+        function renderDivision(a, res) {
+            equationContainer.innerHTML = `
+                <div class="flex flex-col items-center">
+                    <div class="mystery-box">x</div>
+                    <div class="div-line"></div>
+                    <div class="text-indigo-600">${a}</div>
+                </div>
+                <div class="mx-4">=</div>
+                <div class="text-green-500">${res}</div>
+            `;
+        }
+
+        function generateChoices() {
+            let choices = [correctAnswer];
+            while (choices.length < 4) {
+                let offset = (Math.floor(Math.random() * 10) + 1) * (Math.random() > 0.5 ? 1 : -1);
+                let fake = correctAnswer + offset;
+                if (fake > 0 && !choices.includes(fake)) {
+                    choices.push(fake);
+                }
+            }
+            choices.sort(() => Math.random() - 0.5);
+
+            choices.forEach(val => {
+                const btn = document.createElement('button');
+                btn.className = "choice-btn bg-white border-4 border-gray-200 hover:border-indigo-400 text-indigo-700 font-game text-2xl py-4 rounded-2xl shadow-sm hover:shadow-lg transition-all";
+                btn.innerText = val;
+                btn.onclick = () => checkAnswer(val, btn);
+                choicesContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(val, btn) {
+            if (val === correctAnswer) {
+                score += 25; // Poin per soal
+                scoreEl.innerText = score;
+                showFeedback(true);
+                
+                const box = document.querySelector('.mystery-box');
+                box.innerText = correctAnswer;
+                box.style.backgroundColor = '#10b981';
+                box.style.borderColor = '#059669';
+                
+                btn.classList.add('bg-green-500', 'text-white', 'border-green-600');
+
+                setTimeout(() => {
+                    currentRound++;
+                    if (currentRound > maxRounds) {
+                        endGame();
+                    } else {
+                        initLevel();
+                    }
+                }, 1600);
+            } else {
+                showFeedback(false);
+                btn.classList.add('bg-red-50', 'border-red-300', 'text-red-500');
+                btn.disabled = true;
+                btn.style.opacity = "0.6";
+            }
+        }
+
+        function showFeedback(isCorrect) {
+            feedbackEl.classList.remove('hidden', 'text-green-600', 'text-red-600', 'bg-green-50', 'bg-red-50');
+            if (isCorrect) {
+                const msgs = ["GENIUS!", "PERFECT!", "KEEP IT UP!", "MATH WIZARD!", "UNSTOPPABLE!"];
+                feedbackEl.innerText = msgs[Math.floor(Math.random() * msgs.length)];
+                feedbackEl.classList.add('text-green-600', 'bg-green-50');
+                createConfetti();
+            } else {
+                feedbackEl.innerText = "Don't give up! Try inverse operations.";
+                feedbackEl.classList.add('text-red-600', 'bg-red-50');
+            }
+        }
+
+        function createConfetti() {
+            for(let i=0; i<40; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = Math.random() * 100 + 'vw';
+                c.style.top = '-10px';
+                c.style.backgroundColor = `hsl(${Math.random() * 360}, 80%, 60%)`;
+                c.style.animationDuration = (Math.random() * 2 + 1) + 's';
+                document.body.appendChild(c);
+                setTimeout(() => c.remove(), 3000);
+            }
+        }
+
+        function endGame() {
+            finalScoreEl.innerText = score;
+            winModal.classList.remove('hidden');
+        }
+
+        function resetGame() {
+            score = 0;
+            currentRound = 1;
+            scoreEl.innerText = score;
+            winModal.classList.add('hidden');
+            initLevel();
+        }
+
+        window.onload = initLevel;
+    </script>
+</body>
+</html>
